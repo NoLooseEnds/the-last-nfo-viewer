@@ -21,6 +21,8 @@ class PreferencesViewController: NSViewController {
     
     private let textColorWell = NSColorWell()
     private let backgroundColorWell = NSColorWell()
+    private let resetTextColorButton = NSButton()
+    private let resetBackgroundColorButton = NSButton()
     private let linkColorWell = NSColorWell()
     private let selectionColorWell = NSColorWell()
     
@@ -103,6 +105,9 @@ class PreferencesViewController: NSViewController {
 
         textColorWell.color = ThemeManager.shared.textColor
         backgroundColorWell.color = ThemeManager.shared.backgroundColor
+        let keys = ThemeManager.shared.colorKeys
+        resetTextColorButton.isEnabled = defaults.object(forKey: keys.text) != nil
+        resetBackgroundColorButton.isEnabled = defaults.object(forKey: keys.background) != nil
         linkColorWell.color = ThemeManager.shared.linkColor
         selectionColorWell.color = ThemeManager.shared.selectionColor
         
@@ -186,13 +191,20 @@ class PreferencesViewController: NSViewController {
         stackView.addArrangedSubview(createRow(label: loc("PREF_LABEL_FONT_SIZE", "Font size:"), control: sizeStack))
         
         // Colors
-        textColorWell.target = self
-        textColorWell.action = #selector(colorChanged(_:))
-        stackView.addArrangedSubview(createRow(label: loc("PREF_LABEL_TEXT_COLOR", "Text color:"), control: textColorWell))
-        
-        backgroundColorWell.target = self
-        backgroundColorWell.action = #selector(colorChanged(_:))
-        stackView.addArrangedSubview(createRow(label: loc("PREF_LABEL_BG_COLOR", "Background color:"), control: backgroundColorWell))
+        func addThemeColorRow(_ label: String, well: NSColorWell, reset: NSButton) {
+            well.target = self
+            well.action = #selector(colorChanged(_:))
+            reset.title = loc("PREF_RESET_COLOR", "Reset")
+            reset.bezelStyle = .rounded
+            reset.target = self
+            reset.action = #selector(resetColor(_:))
+            reset.setAccessibilityLabel("\(reset.title) \(label)")
+            let controls = NSStackView(views: [well, reset])
+            controls.orientation = .horizontal
+            stackView.addArrangedSubview(createRow(label: label, control: controls))
+        }
+        addThemeColorRow(loc("PREF_LABEL_TEXT_COLOR", "Text color:"), well: textColorWell, reset: resetTextColorButton)
+        addThemeColorRow(loc("PREF_LABEL_BG_COLOR", "Background color:"), well: backgroundColorWell, reset: resetBackgroundColorButton)
         
         linkColorWell.target = self
         linkColorWell.action = #selector(colorChanged(_:))
@@ -337,11 +349,17 @@ class PreferencesViewController: NSViewController {
         saveFontSize(fontSizeStepper.doubleValue)
     }
     
+    @objc private func resetColor(_ sender: NSButton) {
+        let keys = ThemeManager.shared.colorKeys
+        UserDefaults.standard.removeObject(forKey: sender === resetTextColorButton ? keys.text : keys.background)
+        notifyChange([.appearance])
+    }
+
     @objc private func colorChanged(_ sender: NSColorWell) {
         if sender === textColorWell {
-            saveColor(color: sender.color, key: Constants.Defaults.textColor)
+            saveColor(color: sender.color, key: ThemeManager.shared.colorKeys.text)
         } else if sender === backgroundColorWell {
-            saveColor(color: sender.color, key: Constants.Defaults.backgroundColor)
+            saveColor(color: sender.color, key: ThemeManager.shared.colorKeys.background)
         } else if sender === linkColorWell {
             saveColor(color: sender.color, key: Constants.Defaults.linkColor)
         } else if sender === selectionColorWell {

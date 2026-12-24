@@ -82,27 +82,27 @@ class PreviewViewController: NSViewController, QLPreviewingController {
         }
     }
     
-    private func updateAppearance() {
-        let appearance = NSApp.effectiveAppearance
-        
-        let modeString = (sharedConfig["appearanceMode"] as? String) ?? "System"
-        let isEffectiveDark: Bool
-        
-        switch modeString {
-        case "Dark": isEffectiveDark = true
-        case "Light": isEffectiveDark = false
-        default: // System
-            isEffectiveDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    private var isEffectiveDark: Bool {
+        switch sharedConfig["appearanceMode"] as? String {
+        case "Dark": return true
+        case "Light": return false
+        default: return NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         }
-        
-        let textColor = resolvedColor(
-            configKey: "textColor",
-            customFlagKey: "hasCustomTextColor",
-            fallback: isEffectiveDark ? .white : .black
-        )
-        let backgroundColor = resolvedColor(
-            configKey: "backgroundColor",
-            customFlagKey: "hasCustomBackgroundColor",
+    }
+
+    private func themeColor(_ key: String, legacyFlag: String, fallback: NSColor) -> NSColor {
+        if let colors = sharedConfig[isEffectiveDark ? "darkColors" : "lightColors"] as? [String: String] {
+            return colors[key].map(color(from:)) ?? fallback
+        }
+        // Older app versions exported just the active colors.
+        return resolvedColor(configKey: key, customFlagKey: legacyFlag, fallback: fallback)
+    }
+
+    private func updateAppearance() {
+        let textColor = resolvedTextColor()
+        let backgroundColor = themeColor(
+            "backgroundColor",
+            legacyFlag: "hasCustomBackgroundColor",
             fallback: isEffectiveDark ? .black : .white
         )
         let linkColor = resolvedColor(
@@ -255,19 +255,7 @@ class PreviewViewController: NSViewController, QLPreviewingController {
     }
 
     private func resolvedTextColor() -> NSColor {
-        let mode = (sharedConfig["appearanceMode"] as? String) ?? "System"
-        let isDark: Bool
-        switch mode {
-        case "Dark": isDark = true
-        case "Light": isDark = false
-        default:
-            isDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        }
-        return resolvedColor(
-            configKey: "textColor",
-            customFlagKey: "hasCustomTextColor",
-            fallback: isDark ? .white : .black
-        )
+        themeColor("textColor", legacyFlag: "hasCustomTextColor", fallback: isEffectiveDark ? .white : .black)
     }
 
     private func resolvedLinkColor() -> NSColor {

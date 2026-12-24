@@ -56,10 +56,6 @@ class ThemeManager {
 
         defaults.set(mode, forKey: Constants.Defaults.appearanceMode)
         
-        // Avoid invalid combinations such as black text on a black background.
-        defaults.removeObject(forKey: Constants.Defaults.textColor)
-        defaults.removeObject(forKey: Constants.Defaults.backgroundColor)
-
         notifyPreferencesChanged([.appearance])
     }
     
@@ -115,6 +111,14 @@ class ThemeManager {
         return nil
     }
 
+    private func sharedColors(isDark: Bool) -> [String: String] {
+        let keys = ThemeColorKeys(isDark: isDark)
+        var colors: [String: String] = [:]
+        colors["textColor"] = savedColor(forKey: keys.text).map(hexString(from:))
+        colors["backgroundColor"] = savedColor(forKey: keys.background).map(hexString(from:))
+        return colors
+    }
+
     private func exportSharedConfig() {
         let config: [String: Any] = [
             "fontName": defaults.string(forKey: Constants.Defaults.fontName) ?? "More Perfect DOS VGA",
@@ -124,12 +128,11 @@ class ThemeManager {
             "appearanceMode": defaults.string(forKey: Constants.Defaults.appearanceMode) ?? "System",
             "textAlignment": defaults.string(forKey: Constants.Defaults.textAlignment) ?? "Center",
             "highlightLinks": defaults.bool(forKey: Constants.Defaults.highlightLinks),
-            "textColor": hexString(from: textColor),
-            "backgroundColor": hexString(from: backgroundColor),
+            // Quick Look can follow system appearance while the app is closed.
+            "lightColors": sharedColors(isDark: false),
+            "darkColors": sharedColors(isDark: true),
             "linkColor": hexString(from: linkColor),
             "selectionColor": hexString(from: selectionColor),
-            "hasCustomTextColor": defaults.object(forKey: Constants.Defaults.textColor) != nil,
-            "hasCustomBackgroundColor": defaults.object(forKey: Constants.Defaults.backgroundColor) != nil,
             "hasCustomLinkColor": defaults.object(forKey: Constants.Defaults.linkColor) != nil,
             "hasCustomSelectionColor": defaults.object(forKey: Constants.Defaults.selectionColor) != nil
         ]
@@ -176,35 +179,28 @@ class ThemeManager {
     
     // MARK: - Color Resolution
     
+    var colorKeys: ThemeColorKeys {
+        ThemeColorKeys(isDark: isEffectiveDark)
+    }
+
+    private func savedColor(forKey key: String) -> NSColor? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: data)
+    }
+
     var textColor: NSColor {
-        if let data = defaults.data(forKey: Constants.Defaults.textColor),
-           let color = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: data) {
-            return color
-        }
-        return isEffectiveDark ? .white : .black
+        savedColor(forKey: colorKeys.text) ?? (isEffectiveDark ? .white : .black)
     }
     
     var backgroundColor: NSColor {
-        if let data = defaults.data(forKey: Constants.Defaults.backgroundColor),
-           let color = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: data) {
-            return color
-        }
-        return isEffectiveDark ? .black : .white
+        savedColor(forKey: colorKeys.background) ?? (isEffectiveDark ? .black : .white)
     }
     
     var linkColor: NSColor {
-        if let data = defaults.data(forKey: Constants.Defaults.linkColor),
-           let color = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: data) {
-            return color
-        }
-        return .blue
+        savedColor(forKey: Constants.Defaults.linkColor) ?? .blue
     }
     
     var selectionColor: NSColor {
-        if let data = defaults.data(forKey: Constants.Defaults.selectionColor),
-           let color = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: data) {
-            return color
-        }
-        return .selectedTextBackgroundColor
+        savedColor(forKey: Constants.Defaults.selectionColor) ?? .selectedTextBackgroundColor
     }
 }

@@ -31,6 +31,7 @@
 "PREF_CHECK_SMOOTHING" = "Lissage de police";
 "PREF_LABEL_TEXT_COLOR" = "Couleur du texte :";
 "PREF_LABEL_BG_COLOR" = "Couleur de fond :";
+"PREF_RESET_COLOR" = "Réinitialiser";
 "PREF_LABEL_LINK_COLOR" = "Couleur des liens :";
 "PREF_LABEL_SEL_COLOR" = "Couleur de sélection :";
 "PREF_CHECK_LINKS" = "Activer les liens";

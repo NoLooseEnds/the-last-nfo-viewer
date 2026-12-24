@@ -6,9 +6,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     var preferencesWindowController: NSWindowController?
     
-    func applicationDidFinishLaunching(_ aNotification: Notification) {
+    func applicationWillFinishLaunching(_ aNotification: Notification) {
         migrateLegacyDefaults()
         registerDefaults()
+        ThemeManager.shared.colorKeys.migrateLegacyColors(in: .standard)
+    }
+
+    func applicationDidFinishLaunching(_ aNotification: Notification) {
         ThemeManager.shared.synchronizeSharedConfig()
         
         setupViewMenu()

@@ -1,5 +1,27 @@
 import Foundation
 
+struct ThemeColorKeys {
+    let text: String
+    let background: String
+
+    init(isDark: Bool) {
+        let suffix = isDark ? ".dark" : ".light"
+        text = Constants.Defaults.textColor + suffix
+        background = Constants.Defaults.backgroundColor + suffix
+    }
+
+    func migrateLegacyColors(in defaults: UserDefaults) {
+        for (legacy, scoped) in [(Constants.Defaults.textColor, text),
+                                 (Constants.Defaults.backgroundColor, background)] {
+            guard let data = defaults.data(forKey: legacy) else { continue }
+            if defaults.object(forKey: scoped) == nil {
+                defaults.set(data, forKey: scoped)
+            }
+            defaults.removeObject(forKey: legacy)
+        }
+    }
+}
+
 enum PreferenceChange: String, CaseIterable {
     case appearance
     case contentMetrics

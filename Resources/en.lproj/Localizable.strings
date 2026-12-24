@@ -31,6 +31,7 @@
 "PREF_CHECK_SMOOTHING" = "Font smoothing";
 "PREF_LABEL_TEXT_COLOR" = "Text color:";
 "PREF_LABEL_BG_COLOR" = "Background color:";
+"PREF_RESET_COLOR" = "Reset";
 "PREF_LABEL_LINK_COLOR" = "Link color:";
 "PREF_LABEL_SEL_COLOR" = "Selection color:";
 "PREF_CHECK_LINKS" = "Enable Hyperlinks";

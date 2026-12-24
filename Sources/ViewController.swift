@@ -18,6 +18,7 @@ class ViewController: NSViewController {
     private var cachedContentWidth: CGFloat = 0
     private var cachedContentHeight: CGFloat = 0
     private var textRenderGeneration: UInt = 0
+    private var appliedDarkAppearance: Bool?
     private let exportPadding: CGFloat = 20.0
     private weak var activeSavePanel: NSSavePanel?
     
@@ -69,15 +70,15 @@ class ViewController: NSViewController {
         )
         
         applyTheme()
-        updateText()
     }
     
-    override func viewDidAppear() {
-        super.viewDidAppear()
-        applyTheme()
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        ThemeManager.shared.applyAppearance(to: view.window)
     }
     
     @objc private func applyTheme() {
+        appliedDarkAppearance = ThemeManager.shared.isEffectiveDark
         ThemeManager.shared.applyAppearance(to: view.window)
         
         // Update TextView colors from Manager
@@ -99,7 +100,8 @@ class ViewController: NSViewController {
     
     // Called when system appearance changes
     func handleAppearanceChange() {
-        if ThemeManager.shared.currentMode == .system {
+        if ThemeManager.shared.currentMode == .system,
+           let appliedDarkAppearance, appliedDarkAppearance != ThemeManager.shared.isEffectiveDark {
             applyTheme()
         }
     }
@@ -143,7 +145,7 @@ class ViewController: NSViewController {
         
         // Link detection (async)
         if defaults.bool(forKey: Constants.Defaults.highlightLinks) {
-            DispatchQueue.global(qos: .userInitiated).async {
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 guard let detector = ViewController.linkDetector else { return }
                 
                 let matches = detector.matches(in: content, options: [], range: fullRange)
